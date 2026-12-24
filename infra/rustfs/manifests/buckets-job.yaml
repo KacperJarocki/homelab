@@ -15,7 +15,7 @@ spec:
       restartPolicy: OnFailure
       containers:
         - name: create-buckets
-          image: amazon/aws-cli:2.40.3
+          image: amazon/aws-cli:2.44.8
           command: ["/bin/sh", "-ec"]
           args:
             - |
