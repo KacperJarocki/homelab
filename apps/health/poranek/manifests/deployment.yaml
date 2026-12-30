@@ -1,0 +1,109 @@
+# Morning summary from Garmin Connect. The API key and the page password come
+# from the `poranek` Secret (scripts/create-poranek-secret.sh), never committed.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: poranek
+  namespace: health
+  labels:
+    app.kubernetes.io/name: poranek
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: poranek
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: poranek
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: poranek
+          image: ghcr.io/kacperjarocki/poranek:0.1.0
+          env:
+            - name: TZ
+              value: Europe/Warsaw
+          envFrom:
+            - secretRef:
+                name: poranek
+          ports:
+            - name: http
+              containerPort: 8080
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 30
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              cpu: 300m
+              memory: 128Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          volumeMounts:
+            - name: data
+              mountPath: /data
+      volumes:
+        # Cache only: a new pod fetches everything from Garmin again.
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: poranek
+  namespace: health
+  labels:
+    app.kubernetes.io/name: poranek
+spec:
+  selector:
+    app.kubernetes.io/name: poranek
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+---
+# LAN/VPN only, like ntfy.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: poranek
+  namespace: health
+spec:
+  rules:
+    - host: poranek.homelab.kacperjarocki.dev
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: poranek
+                port:
+                  name: http
+  tls:
+    - hosts:
+        - poranek.homelab.kacperjarocki.dev
+      secretName: poranek-tls
