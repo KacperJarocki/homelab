@@ -67,6 +67,7 @@ fresh cluster run `scripts/create-object-storage-secrets.sh`; it creates:
 |--------------|----------------------|------------------------------------------------------|
 | `rustfs`     | `rustfs-credentials` | RustFS root key (chart `secret.existingSecret`, bucket job, console login) |
 | `monitoring` | `loki-s3`            | same key under `S3_ACCESS_KEY_ID`/`S3_SECRET_ACCESS_KEY`, read by Loki at start-up |
+| `health`     | `poranek`            | Garmin API key and page password of poranek, from `scripts/create-poranek-secret.sh` |
 
 The pi-agents repo has its own (`rustfs-credentials` in `iot-security`, `iot-security-external-services`).
 

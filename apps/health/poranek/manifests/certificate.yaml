@@ -1,0 +1,12 @@
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: poranek
+  namespace: health
+spec:
+  secretName: poranek-tls
+  issuerRef:
+    name: letsencrypt-http-prod
+    kind: ClusterIssuer
+  dnsNames:
+    - poranek.homelab.kacperjarocki.dev
